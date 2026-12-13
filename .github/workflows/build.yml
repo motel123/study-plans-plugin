@@ -1,7 +1,5 @@
 name: Build plugin
 on:
-  push: { branches: [main], tags: ['v*'] }
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,10 +19,9 @@ jobs:
           zip -r "dist/$NAME" . -x ".git/*" ".github/*" "dist/*" "*.md" ".gitignore"
       - uses: actions/upload-artifact@v4
         with: { name: otzplugin, path: dist/*.otzplugin }
-      - name: Publish to release
-        if: github.event_name != 'pull_request'
+      - name: Publish build release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('Release {0}', github.ref_name) || format('Build #{0}', github.run_number) }}
+          tag_name: build-${{ github.run_number }}
+          name: Build #${{ github.run_number }}
           files: dist/*.otzplugin
