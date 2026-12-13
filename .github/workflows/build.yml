@@ -1,0 +1,27 @@
+name: Build plugin
+on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate plans list
+        run: node -e "const fs=require('fs');const f=fs.readdirSync('plans').filter(x=>x.endsWith('.js')&&!x.startsWith('_')).sort();fs.writeFileSync('plans/_files.js','window.PLAN_FILES='+JSON.stringify(f)+';\n')"
+      - name: Validate manifest and API usage
+        uses: Otzaria/otzaria-plugin-validator@v1
+      - name: Package .otzplugin
+        run: |
+          mkdir -p dist
+          NAME="$(jq -r .id manifest.json)-$(jq -r .version manifest.json).otzplugin"
+          zip -r "dist/$NAME" . -x ".git/*" ".github/*" "dist/*" "*.md" ".gitignore"
+      - uses: actions/upload-artifact@v4
+        with: { name: otzplugin, path: dist/*.otzplugin }
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with: { files: dist/*.otzplugin }
